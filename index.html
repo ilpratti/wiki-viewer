@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Wiki — Visualizzatore note</title>
+<style>
+:root{color-scheme:light;--bg:#f8f3ee;--bg2:#fff;--bg3:#ece4da;--fg:#1f1612;--muted:#6e645d;--line:#e5dcd2;--accent:#c13f0b;--accent-fg:#fff;--danger:#c93a2d;--code-bg:#f1ebe3;--shadow:0 1px 2px rgba(30,28,20,.06),0 4px 14px rgba(30,28,20,.06);--font-sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0D1B2A;--bg2:#142A3F;--bg3:#1D3A55;--fg:#E6EEF5;--muted:#99A2AB;--line:#293644;--accent:#ffb701;--accent-fg:#0D1B2A;--danger:#ff8b7e;--code-bg:#0f2236;--shadow:0 1px 2px rgba(0,0,0,.35),0 6px 18px rgba(0,0,0,.3)}
+@media (prefers-color-scheme:dark){:root[data-theme="auto"]{color-scheme:dark;--bg:#0D1B2A;--bg2:#142A3F;--bg3:#1D3A55;--fg:#E6EEF5;--muted:#99A2AB;--line:#293644;--accent:#ffb701;--accent-fg:#0D1B2A;--danger:#ff8b7e;--code-bg:#0f2236;--shadow:0 1px 2px rgba(0,0,0,.35),0 6px 18px rgba(0,0,0,.3)}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{font-family:var(--font-sans);background:var(--bg);color:var(--fg);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:7px 13px;cursor:pointer}
+button:hover:not(:disabled){background:var(--bg3)}
+button.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:600}
+button.primary:hover:not(:disabled){filter:brightness(1.08);background:var(--accent)}
+button:disabled{opacity:.5;cursor:default}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 11px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+a{color:var(--accent)}
+.top{display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5;flex-wrap:wrap}
+.brand{font-weight:800;font-size:1.25rem;letter-spacing:-.02em}
+.pill{border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--muted);font-size:13px}
+.grow{flex:1}
+.app{display:grid;grid-template-columns:340px minmax(0,1fr);gap:18px;max-width:1500px;margin:0 auto;padding:16px 18px 40px;align-items:start}
+aside{position:sticky;top:64px;max-height:calc(100vh - 80px);overflow:auto;display:grid;gap:10px;align-content:start}
+.filters{display:grid;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:1px 10px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap;color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,transparent);border:0;cursor:pointer}
+.tag.on{background:var(--accent);color:var(--accent-fg)}
+.cat-tag{font-size:12px;padding:2px 10px;border-radius:99px;background:var(--bg3);white-space:nowrap}
+.list{list-style:none;margin:0;padding:0;background:var(--bg2);border-radius:22px;overflow:hidden}
+.list li+li{border-top:1px solid var(--line)}
+.list button{display:grid;gap:3px;width:100%;text-align:left;border:0;border-radius:0;background:none;padding:12px 16px}
+.list button:hover{background:var(--bg3)}
+.list button.active{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.list strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list small{color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.doc{background:var(--bg2);border-radius:26px;padding:22px 26px 40px;box-shadow:var(--shadow);min-width:0}
+.doc h1.title{font-size:2rem;font-weight:800;margin:0 0 8px;line-height:1.2;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 14px;color:var(--muted);font-size:14px}
+.back{display:none;color:var(--accent);background:none;border:0;padding:4px 0;font-weight:600}
+.prose{overflow-wrap:anywhere}
+.prose h1,.prose h2,.prose h3,.prose h4{line-height:1.25;margin:1.3em 0 .45em}
+.prose h1{font-size:1.6rem}.prose h2{font-size:1.35rem}.prose h3{font-size:1.15rem}.prose h4{font-size:1.05rem}
+.prose p{margin:.6em 0}
+.prose ul,.prose ol{padding-left:1.7em;margin:.5em 0}
+.prose li{margin:.25em 0}
+.prose li>ul,.prose li>ol{margin:.2em 0}
+.prose ol ol{list-style-type:lower-alpha}.prose ol ol ol{list-style-type:lower-roman}
+.prose li.task{list-style:none;margin-left:-1.3em}
+.prose li.task input{width:auto;margin:0 .5em 0 0;vertical-align:middle}
+.prose img{max-width:100%;height:auto;border-radius:12px;display:block;margin:.7em 0}
+.prose blockquote{margin:.8em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}
+.prose code{font-family:var(--font-mono);background:var(--code-bg);padding:.1em .35em;border-radius:6px;font-size:.92em}
+.prose pre{background:var(--code-bg);border-radius:14px;padding:12px 14px;overflow:auto;margin:.8em 0}
+.prose pre code{background:none;padding:0}
+.prose hr{border:0;border-top:1px solid var(--line);margin:1.4em 0}
+.prose .tw{overflow-x:auto;margin:.8em 0}
+.prose table{border-collapse:collapse;min-width:50%}
+.prose th,.prose td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+.prose th{background:var(--bg3)}
+.prose .att{display:inline-flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:8px 14px;margin:.3em 0;text-decoration:none;color:inherit;font-weight:600}
+.prose .miss{color:var(--muted);font-style:italic}
+.prose .mm{border:1px solid var(--line);border-radius:16px;padding:6px 14px 10px;margin:.9em 0}
+.prose .mm>small{color:var(--muted);display:block;margin-top:4px}
+.empty{text-align:center;padding:40px 18px;display:grid;gap:14px;justify-items:center}
+.empty h1{margin:0;font-size:1.8rem}
+.box{display:grid;gap:8px;text-align:left;width:min(520px,100%);background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.box label{font-size:13px;color:var(--muted)}
+.status{color:var(--muted);min-height:1.4em;margin:0}
+.status.err{color:var(--danger)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:860px){.app{grid-template-columns:1fr}aside{position:static;max-height:none}.app.reading aside{display:none}.back{display:inline-block}.app:not(.reading) .doc{display:none}.doc{padding:16px 16px 30px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand">Wiki</span><span class="pill" id="source">Nessuna cartella aperta</span>
+  <span class="grow"></span>
+  <button id="btnLocal" type="button">Apri cartella…</button>
+  <button id="btnDrive" type="button" class="primary">Google Drive</button>
+  <button id="btnRefresh" type="button" hidden>Aggiorna</button>
+  <button id="btnTheme" type="button" title="Tema">Scuro</button>
+  <input id="folderInput" type="file" webkitdirectory directory multiple hidden>
+</header>
+<main class="app" id="app">
+  <aside id="side" hidden>
+    <div class="filters">
+      <input id="search" type="search" placeholder="Cerca nelle note (usa #etichetta)" aria-label="Cerca">
+      <select id="cat" aria-label="Categoria"></select>
+      <div class="chips" id="tags"></div>
+    </div>
+    <ul class="list" id="list"></ul>
+    <p class="status" id="count"></p>
+  </aside>
+  <section id="content">
+    <div class="empty" id="welcome">
+      <h1>Le tue note, da qualunque PC.</h1>
+      <p>Apri la cartella «Wiki condivisa» scaricata da Google Drive (e decompressa), oppure collega Drive per leggerla direttamente. Questo file non contiene note e non le invia da nessuna parte.</p>
+      <div class="row"><button id="startLocal" type="button" class="primary">Apri una cartella</button></div>
+      <div class="box">
+        <strong>Leggi da Google Drive</strong>
+        <label for="clientId">Client ID OAuth (tipo «Applicazione web»)</label>
+        <input id="clientId" placeholder="…apps.googleusercontent.com" autocomplete="off">
+        <details><summary>Scegliere la cartella a mano (facoltativo)</summary>
+          <label for="apiKey">API key (solo per il selettore di cartelle, limitata a Google Picker API)</label>
+          <input id="apiKey" placeholder="AIza…" autocomplete="off">
+          <label for="appId">Numero del progetto Google Cloud</label>
+          <input id="appId" placeholder="123456789012" autocomplete="off">
+        </details>
+        <div class="row"><button id="driveOpen" type="button" class="primary">Apri «Wiki condivisa» da Drive</button><button id="drivePick" type="button">Scegli una cartella…</button></div>
+        <p class="status" id="status"></p>
+      </div>
+    </div>
+    <article class="doc" id="doc" hidden></article>
+  </section>
+</main>
+<script>
+//<PARSER>
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function yamlValue(v) {
+  v = v.trim();
+  if (v.startsWith("[")) { try { return JSON.parse(v); } catch { return v.slice(1, -1).split(",").map((x) => x.trim().replace(/^["']|["']$/g, "")).filter(Boolean); } }
+  if (v.startsWith('"')) { try { return JSON.parse(v); } catch { /* resta com'è */ } }
+  return v.replace(/^['"]|['"]$/g, "");
+}
+// Intestazione YAML (title, category, tags, id, created, updated) e corpo; il primo «# Titolo» del corpo si toglie (il titolo è già mostrato)
+function parseNote(text) {
+  text = String(text).replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  const meta = {};
+  let body = text;
+  const m = /^---\n([\s\S]*?)\n---[ \t]*(?:\n|$)/.exec(text);
+  if (m) {
+    body = text.slice(m[0].length);
+    for (const line of m[1].split("\n")) { const k = /^([A-Za-z_][\w-]*):\s*(.*)$/.exec(line); if (k) meta[k[1]] = yamlValue(k[2]); }
+  }
+  body = body.replace(/^\s*#\s+[^\n]*\n?/, "");
+  return { meta, body: body.trim() };
+}
+
+function findClose(s, d, from) {
+  for (let k = from; k < s.length; k++) {
+    if (s[k] === "\\") { k++; continue; }
+    if (s[k] === "`") { const run = /^`+/.exec(s.slice(k))[0]; const e = s.indexOf(run, k + run.length); if (e > 0) { k = e + run.length - 1; continue; } }
+    if (s.startsWith(d, k)) return k;
+  }
+  return -1;
+}
+function linkAt(s, i) { // s[i] === "[": restituisce { text, href, end } oppure null
+  let depth = 0, j = i;
+  for (; j < s.length; j++) {
+    if (s[j] === "\\") { j++; continue; }
+    if (s[j] === "[") depth++;
+    else if (s[j] === "]" && --depth === 0) break;
+  }
+  if (j >= s.length || s[j + 1] !== "(") return null;
+  let k = j + 2, p = 1;
+  for (; k < s.length; k++) {
+    if (s[k] === "\\") { k++; continue; }
+    if (s[k] === "(") p++;
+    else if (s[k] === ")" && --p === 0) break;
+  }
+  if (k >= s.length) return null;
+  let href = s.slice(j + 2, k).trim();
+  const t = /^(<[^>]*>|\S+)(?:\s+["'(].*)?$/.exec(href);
+  href = (t ? t[1] : href).replace(/^<|>$/g, "");
+  return { text: s.slice(i + 1, j), href, end: k + 1 };
+}
+const SAFE_EXT = /^(https?:|mailto:)/i;
+function linkHtml(text, href) {
+  if (SAFE_EXT.test(href)) return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${inline(text)}</a>`;
+  if (/^(\/|#|[a-z][a-z0-9+.-]*:)/i.test(href)) return `<span>${inline(text)}</span>`; // collegamenti interni della wiki o schemi non ammessi: solo il testo
+  return `<a href="#" class="att" data-att="${esc(href)}">${inline(text)}</a>`; // file della cartella (allegato): si apre dalla cartella scelta
+}
+function imageHtml(alt, src) {
+  if (/^https?:\/\//i.test(src)) return `<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy">`;
+  if (/^[a-z][a-z0-9+.-]*:|^\//i.test(src)) return `<span class="miss">[immagine non disponibile: ${esc(alt)}]</span>`;
+  return `<img data-att="${esc(src)}" alt="${esc(alt)}" loading="lazy">`;
+}
+function inline(s) {
+  let out = "", buf = "", i = 0;
+  const flush = () => { if (buf) { out += esc(buf); buf = ""; } };
+  while (i < s.length) {
+    const c = s[i];
+    if (c === "\\" && i + 1 < s.length && /[!-/:-@[-`{-~]/.test(s[i + 1])) { buf += s[i + 1]; i += 2; continue; }
+    if (c === "\u0001") { flush(); out += "<br>"; i++; continue; }
+    if (c === "`") {
+      const m = /^(`+)([\s\S]*?[^`])\1(?!`)/.exec(s.slice(i));
+      if (m) { flush(); out += `<code>${esc(m[2].replace(/^ ([\s\S]*) $/, "$1"))}</code>`; i += m[0].length; continue; }
+    }
+    if (c === "!" && s[i + 1] === "[") { const l = linkAt(s, i + 1); if (l) { flush(); out += imageHtml(l.text.replace(/\\(.)/g, "$1"), l.href); i = l.end; continue; } }
+    if (c === "[") { const l = linkAt(s, i); if (l) { flush(); out += linkHtml(l.text, l.href); i = l.end; continue; } }
+    if (s.startsWith("***", i)) { const j = findClose(s, "***", i + 3); if (j > i + 3) { flush(); out += `<em><strong>${inline(s.slice(i + 3, j))}</strong></em>`; i = j + 3; continue; } }
+    if (s.startsWith("**", i) || s.startsWith("__", i)) { const d = s.substr(i, 2); const j = findClose(s, d, i + 2); if (j > i + 2 && !/\s/.test(s[i + 2])) { flush(); out += `<strong>${inline(s.slice(i + 2, j))}</strong>`; i = j + 2; continue; } }
+    if (s.startsWith("~~", i)) { const j = findClose(s, "~~", i + 2); if (j > i + 2) { flush(); out += `<s>${inline(s.slice(i + 2, j))}</s>`; i = j + 2; continue; } }
+    if ((c === "*" || c === "_") && s[i + 1] && !/\s/.test(s[i + 1]) && !(c === "_" && /\w/.test(s[i - 1] ?? " "))) {
+      let j = findClose(s, c, i + 1);
+      while (j > 0 && (/\s/.test(s[j - 1]) || (c === "_" && /\w/.test(s[j + 1] ?? " ")))) j = findClose(s, c, j + 1);
+      if (j > i + 1) { flush(); out += `<em>${inline(s.slice(i + 1, j))}</em>`; i = j + 1; continue; }
+    }
+    buf += c; i++;
+  }
+  flush();
+  return out;
+}
+
+const RE_LIST = /^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/;
+const RE_FENCE = /^(\s*)(`{3,}|~{3,})\s*([^\s`]*)\s*(.*)$/;
+const RE_HR = /^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/;
+const RE_HEAD = /^\s{0,3}(#{1,6})\s+(.*)$/;
+const RE_SEP = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/;
+const indentOf = (l) => /^ */.exec(l.replace(/\t/g, "    "))[0].length;
+const cells = (l) => l.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, "|"));
+
+function codeBlock(code, lang, rest) {
+  if (lang === "mermaid") return `<div class="mm"><pre><code>${esc(code)}</code></pre><small>Diagramma Mermaid${rest ? `: ${esc(rest)}` : ""} (si mostra il sorgente)</small></div>`;
+  return `<pre><code${lang ? ` class="lang-${esc(lang)}"` : ""}>${esc(code)}</code></pre>`;
+}
+function startsBlock(lines, i) {
+  const l = lines[i];
+  return RE_FENCE.test(l) || RE_HEAD.test(l) || RE_HR.test(l) || /^\s{0,3}>/.test(l) || RE_LIST.test(l) || (l.includes("|") && i + 1 < lines.length && RE_SEP.test(lines[i + 1]));
+}
+function blocks(lines, tight = false) {
+  let html = "", i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) { i++; continue; }
+    let m;
+    if ((m = RE_FENCE.exec(line))) {
+      const fence = m[2], close = new RegExp(`^\\s*${fence[0] === "`" ? "`" : "~"}{${fence.length},}\\s*$`), strip = new RegExp(`^ {0,${m[1].length}}`), buf = [];
+      i++;
+      while (i < lines.length && !close.test(lines[i])) buf.push(lines[i++].replace(strip, ""));
+      i++;
+      html += codeBlock(buf.join("\n"), m[3], m[4]);
+      continue;
+    }
+    if ((m = RE_HEAD.exec(line))) { const n = m[1].length; html += `<h${n}>${inline(m[2].trim())}</h${n}>`; i++; continue; }
+    if (RE_HR.test(line)) { html += "<hr>"; i++; continue; }
+    if (/^\s{0,3}>/.test(line)) {
+      const buf = [];
+      while (i < lines.length && /^\s{0,3}>/.test(lines[i])) buf.push(lines[i++].replace(/^\s{0,3}> ?/, ""));
+      html += `<blockquote>${blocks(buf)}</blockquote>`;
+      continue;
+    }
+    if (line.includes("|") && i + 1 < lines.length && RE_SEP.test(lines[i + 1])) {
+      const head = cells(line), al = cells(lines[i + 1]).map((c) => (/^:-+:$/.test(c) ? "center" : /-:$/.test(c) ? "right" : ""));
+      i += 2;
+      const rows = [];
+      while (i < lines.length && lines[i].trim() && lines[i].includes("|")) rows.push(cells(lines[i++]));
+      const td = (t, c, k) => `<${t}${al[k] ? ` style="text-align:${al[k]}"` : ""}>${inline(c)}</${t}>`;
+      html += `<div class="tw"><table><thead><tr>${head.map((c, k) => td("th", c, k)).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${head.map((_, k) => td("td", r[k] ?? "", k)).join("")}</tr>`).join("")}</tbody></table></div>`;
+      continue;
+    }
+    if ((m = RE_LIST.exec(line))) {
+      const base = m[1].length, ordered = /\d/.test(m[2]), items = [];
+      let start = ordered ? parseInt(m[2], 10) : 1;
+      while (i < lines.length) {
+        const lm = RE_LIST.exec(lines[i]);
+        if (!lm || lm[1].length >= base + 2 || /\d/.test(lm[2]) !== ordered || RE_HR.test(lines[i])) break;
+        const content = lines[i].length - lm[3].length; // dove inizia il testo dell'elemento
+        const body = [lm[3]];
+        i++;
+        while (i < lines.length) {
+          const l = lines[i];
+          if (!l.trim()) { let k = i; while (k < lines.length && !lines[k].trim()) k++; if (k < lines.length && indentOf(lines[k]) >= content) { body.push(""); i++; continue; } break; }
+          if (indentOf(l) >= content) { body.push(l.replace(new RegExp(`^ {0,${content}}`), "")); i++; continue; }
+          break;
+        }
+        const t = /^\[( |x|X)\]\s+/.exec(body[0]);
+        if (t) body[0] = body[0].slice(t[0].length);
+        items.push({ task: t ? t[1] !== " " : null, html: blocks(body, true) });
+      }
+      const tag = ordered ? "ol" : "ul";
+      html += `<${tag}${ordered && start !== 1 ? ` start="${start}"` : ""}>${items.map((it) => `<li${it.task === null ? "" : ' class="task"'}>${it.task === null ? "" : `<input type="checkbox" disabled${it.task ? " checked" : ""}>`}${it.html}</li>`).join("")}</${tag}>`;
+      continue;
+    }
+    const buf = [line];
+    i++;
+    while (i < lines.length && lines[i].trim() && !startsBlock(lines, i)) buf.push(lines[i++]);
+    let text = "";
+    buf.forEach((l, k) => { const hard = / {2,}$/.test(l) || /\\$/.test(l); text += l.replace(/(?: {2,}|\\)$/, "").trim() + (k < buf.length - 1 ? (hard ? "\u0001" : " ") : ""); });
+    html += tight ? inline(text) : `<p>${inline(text)}</p>`;
+  }
+  return html;
+}
+const renderMarkdown = (md) => blocks(String(md).replace(/\r\n?/g, "\n").split("\n"));
+//</PARSER>
+
+/* ---------- applicazione ---------- */
+const $ = (id) => document.getElementById(id);
+const LS = {
+  get: (k) => { try { return localStorage.getItem(`wikiViewer.${k}`) || ""; } catch { return ""; } },
+  set: (k, v) => { try { localStorage.setItem(`wikiViewer.${k}`, v); } catch { /* storage non disponibile */ } },
+};
+let notes = [], active = null, filterTag = "", urls = new Map(), source = null; // source: { label, blob(path, note) → Promise<Blob|null>, reload? }
+
+// tema: scuro (Oceano, come l'app) → chiaro → automatico
+const THEMES = [["dark", "Scuro"], ["light", "Chiaro"], ["auto", "Automatico"]];
+function applyTheme(t) { document.documentElement.dataset.theme = t; $("btnTheme").textContent = THEMES.find((x) => x[0] === t)[1]; LS.set("theme", t); }
+applyTheme(THEMES.some((x) => x[0] === LS.get("theme")) ? LS.get("theme") : "dark");
+$("btnTheme").onclick = () => applyTheme(THEMES[(THEMES.findIndex((x) => x[0] === document.documentElement.dataset.theme) + 1) % THEMES.length][0]);
+
+const setStatus = (m, err = false) => { const s = $("status"); s.textContent = m; s.className = `status${err ? " err" : ""}`; };
+const norm = (p) => { const out = []; for (const seg of String(p).replace(/\\/g, "/").split("/")) { if (seg === "..") out.pop(); else if (seg && seg !== ".") out.push(seg); } return out.join("/"); };
+const decode = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
+
+function loadNotes(list, label, src) {
+  for (const u of urls.values()) URL.revokeObjectURL(u);
+  urls = new Map(); filterTag = ""; active = null; source = src;
+  notes = list.map((n) => {
+    const { meta, body } = parseNote(n.text);
+    const title = String(meta.title || n.name.replace(/\.md$/i, "")).trim() || "Senza titolo";
+    const tags = (Array.isArray(meta.tags) ? meta.tags : []).map(String);
+    return { ...n, title, tags, category: meta.category ? String(meta.category) : "", updated: meta.updated || n.modified || "", body, hay: `${title}\n${body}\n${tags.map((t) => `#${t}`).join(" ")}\n${meta.category || ""}`.toLowerCase() };
+  }).sort((a, b) => String(b.updated).localeCompare(String(a.updated)) || a.title.localeCompare(b.title, "it", { sensitivity: "base" }));
+  $("source").textContent = label;
+  $("btnRefresh").hidden = !src.reload;
+  $("welcome").hidden = true; $("side").hidden = false;
+  const cats = [...new Set(notes.map((n) => n.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, "it"));
+  $("cat").innerHTML = `<option value="">Tutte le categorie</option>${cats.map((c) => `<option>${esc(c)}</option>`).join("")}`;
+  $("cat").hidden = !cats.length;
+  renderList();
+  if (notes.length) show(notes[0]); else { $("doc").hidden = false; $("doc").innerHTML = "<h1 class=\"title\">Nessuna nota trovata</h1><p>La cartella scelta non contiene file .md.</p>"; }
+}
+
+function renderList() {
+  const q = $("search").value.trim().toLowerCase(), cat = $("cat").value;
+  const words = q.split(/\s+/).filter(Boolean);
+  const shown = notes.filter((n) => (!cat || n.category === cat) && (!filterTag || n.tags.includes(filterTag)) && words.every((w) => (w.startsWith("#") && w.length > 1 ? n.tags.some((t) => t.toLowerCase() === w.slice(1)) : n.hay.includes(w))));
+  const counts = new Map();
+  for (const n of notes) for (const t of n.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
+  $("tags").innerHTML = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 30).map(([t, c]) => `<button type="button" class="tag${filterTag === t ? " on" : ""}" data-tag="${esc(t)}">#${esc(t)} ${c}</button>`).join("");
+  const list = $("list");
+  list.innerHTML = "";
+  for (const n of shown) {
+    const li = document.createElement("li"), b = document.createElement("button");
+    b.type = "button"; b.className = n === active ? "active" : "";
+    b.innerHTML = `<strong>${esc(n.title)}</strong><small>${n.category ? `<span class="cat-tag">${esc(n.category)}</span>` : ""}${n.updated ? esc(shortDate(n.updated)) : ""}</small>`;
+    b.onclick = () => show(n);
+    li.append(b); list.append(li);
+  }
+  $("count").textContent = shown.length === notes.length ? `${notes.length} note` : `${shown.length} di ${notes.length} note`;
+}
+function shortDate(iso) { const d = new Date(iso); return Number.isNaN(+d) ? String(iso) : d.toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric" }); }
+
+async function attUrl(note, rel) {
+  const key = `${note.id}|${rel}`;
+  if (urls.has(key)) return urls.get(key);
+  const blob = await source.blob(norm(`${note.dir ?? ""}/${decode(rel)}`), note, decode(rel));
+  if (!blob) return null;
+  const u = URL.createObjectURL(blob); urls.set(key, u); return u;
+}
+function show(n) {
+  active = n;
+  const doc = $("doc");
+  doc.hidden = false;
+  doc.innerHTML = `<button type="button" class="back" id="back">‹ Note</button><h1 class="title">${esc(n.title)}</h1><div class="meta">${n.category ? `<span class="cat-tag">${esc(n.category)}</span>` : ""}${n.tags.map((t) => `<button type="button" class="tag" data-tag="${esc(t)}">#${esc(t)}</button>`).join("")}${n.updated ? `<span>Aggiornata ${esc(shortDate(n.updated))}</span>` : ""}</div><div class="prose">${renderMarkdown(n.body)}</div>`;
+  $("app").classList.add("reading");
+  document.title = `${n.title} — Wiki`;
+  doc.querySelectorAll("img[data-att]").forEach(async (img) => {
+    const u = await attUrl(n, img.dataset.att).catch(() => null);
+    if (u) img.src = u; else { const s = document.createElement("span"); s.className = "miss"; s.textContent = `[immagine non trovata: ${img.alt || img.dataset.att}]`; img.replaceWith(s); }
+  });
+  doc.querySelectorAll("a[data-att]").forEach((a) => { a.onclick = async (e) => { e.preventDefault(); const u = await attUrl(n, a.dataset.att).catch(() => null); if (u) { const d = document.createElement("a"); d.href = u; d.download = decode(a.dataset.att).split("/").pop(); document.body.append(d); d.click(); d.remove(); } else alert("File non trovato nella cartella."); }; });
+  doc.scrollTop = 0; window.scrollTo(0, 0);
+  renderList();
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-tag]");
+  if (t) { filterTag = filterTag === t.dataset.tag ? "" : t.dataset.tag; $("app").classList.remove("reading"); renderList(); }
+  if (e.target.closest("#back")) $("app").classList.remove("reading");
+});
+$("search").oninput = renderList; $("cat").onchange = renderList;
+
+/* ---- cartella locale (funziona anche da file://) ---- */
+async function openLocal(files) {
+  files = [...files];
+  const map = new Map(files.map((f) => [norm(f.webkitRelativePath || f.name).toLowerCase(), f]));
+  const list = [];
+  for (const f of files) {
+    if (!/\.md$/i.test(f.name)) continue;
+    const path = norm(f.webkitRelativePath || f.name);
+    if (/(^|\/)attachments\//i.test(path)) continue;
+    list.push({ id: path, name: f.name, dir: path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "", text: await f.text(), modified: new Date(f.lastModified).toISOString() });
+  }
+  const find = async (path, _n, rel) => {
+    let f = map.get(path.toLowerCase());
+    if (!f) { const tail = norm(rel).toLowerCase(), base = tail.split("/").pop(); for (const [k, v] of map) if (k === tail || k.endsWith(`/${tail}`) || k === base) { f = v; break; } } // anche con file scelti senza percorso
+    return f ?? null;
+  };
+  loadNotes(list, `Cartella locale · ${list.length} note`, { blob: find });
+}
+$("btnLocal").onclick = $("startLocal").onclick = () => $("folderInput").click();
+$("folderInput").onchange = (e) => openLocal(e.target.files);
+
+/* ---- Google Drive (scope drive.file: si vede solo ciò che l'app ha creato o che scegli nel selettore) ---- */
+const GIS = "https://accounts.google.com/gsi/client", GAPI = "https://apis.google.com/js/api.js", API = "https://www.googleapis.com/drive/v3";
+const loadScript = (src) => new Promise((ok, ko) => { if ([...document.scripts].some((s) => s.src === src)) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => ko(new Error("Script di Google non raggiungibile (rete aziendale?)")); document.head.append(s); });
+for (const k of ["clientId", "apiKey", "appId"]) { $(k).value = LS.get(k); $(k).onchange = () => LS.set(k, $(k).value.trim()); }
+let token = "";
+async function getToken(force = false) {
+  if (token && !force) return token;
+  const clientId = $("clientId").value.trim();
+  if (!clientId) throw new Error("Inserisci il Client ID.");
+  if (location.protocol === "file:") throw new Error("Il login Google non funziona da un file locale: apri questa pagina dal suo indirizzo https (GitHub Pages) oppure usa «Apri cartella».");
+  LS.set("clientId", clientId);
+  await loadScript(GIS);
+  token = await new Promise((ok, ko) => google.accounts.oauth2.initTokenClient({ client_id: clientId, scope: "https://www.googleapis.com/auth/drive.file", callback: (r) => (r.error ? ko(new Error(r.error_description || r.error)) : ok(r.access_token)), error_callback: (e) => ko(new Error(e.type === "popup_closed" ? "Accesso annullato." : `Accesso non riuscito (${e.type || "errore"}).`)) }).requestAccessToken({}));
+  return token;
+}
+async function gfetch(url, as = "json", retry = true) {
+  const r = await fetch(url, { headers: { Authorization: `Bearer ${await getToken()}` } });
+  if (r.status === 401 && retry) { token = ""; return gfetch(url, as, false); }
+  if (!r.ok) throw new Error(`Google Drive ha risposto ${r.status}`);
+  return as === "json" ? r.json() : as === "text" ? r.text() : r.blob();
+}
+async function listFiles(q) {
+  const all = []; let page = "";
+  do {
+    const p = new URLSearchParams({ q, fields: "nextPageToken,files(id,name,mimeType,modifiedTime)", pageSize: "1000", orderBy: "modifiedTime desc" });
+    if (page) p.set("pageToken", page);
+    const j = await gfetch(`${API}/files?${p}`);
+    all.push(...(j.files ?? [])); page = j.nextPageToken ?? "";
+  } while (page);
+  return all;
+}
+async function loadDriveFolder(id, name) {
+  setStatus(`Lettura di «${name}»…`);
+  const kids = await listFiles(`'${id}' in parents and trashed=false`);
+  const mds = kids.filter((f) => /\.md$/i.test(f.name));
+  const attDir = kids.find((f) => f.name.toLowerCase() === "attachments" && f.mimeType === "application/vnd.google-apps.folder");
+  const atts = new Map();
+  if (attDir) for (const f of await listFiles(`'${attDir.id}' in parents and trashed=false`)) atts.set(f.name.toLowerCase(), f.id);
+  const list = []; let k = 0;
+  await Promise.all(Array.from({ length: 6 }, async () => { while (k < mds.length) { const f = mds[k++]; list.push({ id: f.id, name: f.name, dir: "", text: await gfetch(`${API}/files/${f.id}?alt=media`, "text"), modified: f.modifiedTime }); } }));
+  LS.set("folderId", id); LS.set("folderName", name);
+  loadNotes(list, `Google Drive · ${name} · ${list.length} note`, {
+    reload: () => loadDriveFolder(id, name).catch((e) => setStatus(e.message, true)),
+    blob: async (_p, _n, rel) => { const fid = atts.get(rel.split("/").pop().toLowerCase()); return fid ? gfetch(`${API}/files/${fid}?alt=media`, "blob") : null; },
+  });
+  setStatus("");
+}
+async function driveOpen() {
+  try {
+    setStatus("Accesso a Google…");
+    const folders = await listFiles("mimeType='application/vnd.google-apps.folder' and name='Wiki condivisa' and trashed=false");
+    if (!folders.length) { setStatus("Nessuna cartella «Wiki condivisa» visibile a questa app. Controlla di aver usato lo stesso progetto Google del server Wiki, oppure usa «Scegli una cartella…».", true); return; }
+    await loadDriveFolder(folders[0].id, folders[0].name);
+  } catch (e) { setStatus(e.message, true); }
+}
+async function drivePick() {
+  try {
+    const apiKey = $("apiKey").value.trim(), appId = $("appId").value.trim();
+    if (!apiKey) { document.querySelector("details").open = true; setStatus("Per il selettore serve una API key (limitata a Google Picker API).", true); return; }
+    LS.set("apiKey", apiKey); LS.set("appId", appId);
+    const t = await getToken();
+    await loadScript(GAPI);
+    await new Promise((ok) => gapi.load("picker", ok));
+    const view = new google.picker.DocsView(google.picker.ViewId.FOLDERS).setIncludeFolders(true).setSelectFolderEnabled(true);
+    const b = new google.picker.PickerBuilder().addView(view).setOAuthToken(t).setDeveloperKey(apiKey).setCallback((d) => { if (d.action === google.picker.Action.PICKED && d.docs?.[0]) loadDriveFolder(d.docs[0].id, d.docs[0].name).catch((e) => setStatus(e.message, true)); });
+    if (appId) b.setAppId(appId);
+    b.build().setVisible(true);
+  } catch (e) { setStatus(e.message, true); }
+}
+$("btnDrive").onclick = () => { if ($("welcome").hidden) $("welcome").hidden = false, $("doc").hidden = true, $("side").hidden = true; $("clientId").value ? driveOpen() : $("clientId").focus(); };
+$("driveOpen").onclick = driveOpen; $("drivePick").onclick = drivePick;
+$("btnRefresh").onclick = () => source?.reload?.();
+</script>
+</body>
+</html>
